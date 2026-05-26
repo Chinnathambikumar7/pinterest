@@ -75,4 +75,17 @@ router.post('/:id/save', auth, async (req, res) => {
   }
 });
 
+router.delete('/:id', auth, async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+    if (post.postedBy.toString() !== req.user.id) return res.status(403).json({ message: 'Unauthorized' });
+    await post.deleteOne();
+    await User.updateMany({ savedPosts: req.params.id }, { $pull: { savedPosts: req.params.id } });
+    res.json({ message: 'Post deleted' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 module.exports = router;

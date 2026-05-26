@@ -1,11 +1,11 @@
 import useSWR from 'swr';
 import Layout from '../components/Layout';
-import { fetcher, setAuthToken } from '../lib/api';
+import api, { fetcher, setAuthToken } from '../lib/api';
 import { useEffect, useState } from 'react';
 
 export default function Profile() {
   const [token, setToken] = useState(null);
-  const { data, error } = useSWR(token ? '/users/me' : null, fetcher);
+  const { data, error, mutate } = useSWR(token ? '/users/me' : null, fetcher);
 
   useEffect(() => {
     const storedToken = typeof window !== 'undefined' ? localStorage.getItem('pinspire_token') : null;
@@ -17,6 +17,16 @@ export default function Profile() {
 
   const user = data?.user;
   const posts = data?.posts || [];
+
+  const handleDelete = async (postId) => {
+    if (!confirm('Delete this post?')) return;
+    try {
+      await api.delete(`/posts/${postId}`);
+      mutate();
+    } catch (err) {
+      console.error('Delete failed', err);
+    }
+  };
 
   if (!token) {
     return (
@@ -45,6 +55,14 @@ export default function Profile() {
                   <img src={post.image} alt={post.title} />
                   <div className="postInfo">
                     <h3>{post.title}</h3>
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={() => handleDelete(post._id)}
+                      style={{ marginTop: '0.75rem' }}
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               )) : <p>No posts yet. Create one from the Create page.</p>}

@@ -13,6 +13,7 @@ export default function PostDetail() {
   const [token, setToken] = useState(null);
   const [comment, setComment] = useState('');
   const [message, setMessage] = useState('');
+  const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
     if (post) setPostData(post);
@@ -59,7 +60,26 @@ export default function PostDetail() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+    if (!confirm('Delete this post?')) return;
+
+    try {
+      await api.delete(`/posts/${id}`);
+      router.push('/');
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Unable to delete post');
+    }
+  };
+
   const isLiked = postData?.likes?.includes(user?.id || user?._id);
+  const currentUserId = user?.id || user?._id;
+  useEffect(() => {
+    setIsOwner(Boolean(currentUserId && postData?.postedBy && (postData.postedBy._id || postData.postedBy).toString() === currentUserId.toString()));
+  }, [currentUserId, postData]);
 
   if (error) return <Layout title="Post">Unable to load post.</Layout>;
   if (!postData) return <Layout title="Post"><p>Loading…</p></Layout>;
@@ -90,6 +110,11 @@ export default function PostDetail() {
             <button className="primary" type="button" onClick={() => handleAction('save')}>
               Save
             </button>
+            {isOwner && (
+              <button className="primary" type="button" onClick={handleDelete} style={{ background: '#ef4444' }}>
+                Delete post
+              </button>
+            )}
           </div>
           {message && <p style={{ marginTop: '1rem', color: '#c7d2fe' }}>{message}</p>}
           <form onSubmit={handleComment} className="formGroup" style={{ marginTop: '1.5rem' }}>
